@@ -5,13 +5,13 @@
 > SQL Server → Pydantic v2. Automatically.
 
 [![CI](https://github.com/Samuel-Urrego/Singularity/actions/workflows/ci.yml/badge.svg)](https://github.com/Samuel-Urrego/Singularity/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/pypi/pyversions/singularity.svg)](https://pypi.org/project/singularity/)
+[![Python](https://img.shields.io/pypi/pyversions/singularitysql.svg)](https://pypi.org/project/singularitysql/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-Singularity bridges the gap between SQL Server and Python. Connect to your database, point at a stored procedure, and get a **Pydantic v2 model** — as a runtime class or a `.py` file you can commit.
+SingularitySQL bridges the gap between SQL Server and Python. Connect to your database, point at a stored procedure, and get a **Pydantic v2 model** — as a runtime class or a `.py` file you can commit.
 
 ```bash
-singularity --config config.toml
+singularity generate --config config.toml
 ```
 
 ```python
@@ -23,17 +23,17 @@ model = generate_model(meta, mode="dynamic")
 # <class 'pydantic.main.UspGetOrders'>
 ```
 
-## Why Singularity?
+## Why SingularitySQL?
 
 **The problem**: You have dozens of complex stored procedures in SQL Server. Calling them from Python means manually writing Pydantic models for every parameter and result set. One typo, and you get a runtime error.
 
-**The solution**: Singularity reads SQL Server's system catalog (`sys.parameters`, `sp_describe_first_result_set`) and generates the models for you. Zero manual mapping.
+**The solution**: SingularitySQL reads SQL Server's system catalog (`sys.parameters`, `sp_describe_first_result_set`) and generates the models for you. Zero manual mapping.
 
 | Approach | Lines of code | Maintainable | Type-safe |
 |---|---|---|---|
 | Manual Pydantic models | 100s–1000s | ❌ | ⚠️ (manual) |
 | Raw dicts / tuples | Fewer | ❌ | ❌ |
-| **Singularity** | **Zero** | ✅ | ✅ |
+| **SingularitySQL** | **Zero** | ✅ | ✅ |
 
 ## Features
 
@@ -51,10 +51,13 @@ model = generate_model(meta, mode="dynamic")
 ## Installation
 
 ```bash
-uv add singularity
+uv add singularitysql
 # or
-pip install singularity
+pip install singularitysql
 ```
+
+> **Windows users**: scripts go into `.venv/Scripts/`, not the global PATH.
+> Activate the virtual environment first, or use `uv run singularity ...` to avoid `command not found` errors.
 
 **Prerequisite**: [ODBC Driver for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server) (17 or 18).
 
@@ -83,7 +86,7 @@ naming_convention = "snake_case"
 ### 2. Generate models
 
 ```bash
-singularity --config config.toml
+singularity generate --config config.toml
 ```
 
 ```
@@ -102,7 +105,7 @@ from generated_models.dbo_usp_GetOrders import UspGetOrders
 order = UspGetOrders(id=1, customer_name="Acme Corp", total=99.99)
 ```
 
-## Library Usage
+## Python API
 
 ```python
 from singularity import SQLServerIntrospector, generate_model
