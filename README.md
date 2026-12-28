@@ -16,8 +16,7 @@
 
 </div>
 
-![](https://github.com/user-attachments/assets/65922a4d-c155-47d4-9858-b42beca3d728)
-
+https://github.com/user-attachments/assets/65922a4d-c155-47d4-9858-b42beca3d728
 *13-second overview · [repo-hosted MP4 backup](docs/media/singularity-overview.mp4) · [poster](docs/media/singularity-overview.png) · [rendering recipe](docs/media/src/) · attachment hosted in [issue #4](https://github.com/Samuel-Urrego/Singularity/issues/4)*
 
 ## What it is
