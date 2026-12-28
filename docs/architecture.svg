@@ -1,0 +1,181 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 700" width="1280" height="700" role="img" aria-labelledby="t d">
+  <title id="t">Singularity architecture</title>
+  <desc id="d">Flow from config.toml or the Python API through SQLServerIntrospector, SPMetadata and ModelGenerator into source or dynamic Pydantic v2 models, with Markdown docs generated from SPMetadata.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A101E"/>
+      <stop offset="1" stop-color="#111C34"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.88" cy="0.05" r="0.55">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.05" cy="0.98" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1" fill="#FFFFFF" fill-opacity="0.06"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#67E8F9"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .mono { font-family: 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace; }
+      .h1 { font-size: 28px; font-weight: 700; fill: #F8FAFC; }
+      .sub { font-size: 15px; fill: #94A3B8; }
+      .kicker { font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; fill: #A78BFA; }
+      .kicker2 { font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; fill: #67E8F9; }
+      .box { fill: #FFFFFF; fill-opacity: 0.045; stroke: #FFFFFF; stroke-opacity: 0.16; stroke-width: 1.3; }
+      .boxA { fill: #8B5CF6; fill-opacity: 0.14; stroke: #A78BFA; stroke-opacity: 0.85; stroke-width: 1.6; }
+      .boxC { fill: #22D3EE; fill-opacity: 0.10; stroke: #67E8F9; stroke-opacity: 0.75; stroke-width: 1.5; }
+      .title { font-size: 17px; font-weight: 700; fill: #F8FAFC; }
+      .body { font-size: 13px; fill: #C3CFE0; }
+      .muted { font-size: 12.5px; fill: #94A3B8; }
+      .code { font-size: 12.5px; fill: #DDD6FE; }
+      .codeS { font-size: 11.5px; fill: #DDD6FE; }
+      .codeCS { font-size: 11.5px; fill: #A5F3FC; }
+      .small { font-size: 12px; fill: #C3CFE0; }
+      .codeC { font-size: 12.5px; fill: #A5F3FC; }
+      .pillA { fill: #A78BFA; fill-opacity: 0.16; stroke: #A78BFA; stroke-opacity: 0.7; stroke-width: 1; }
+      .pillC { fill: #67E8F9; fill-opacity: 0.14; stroke: #67E8F9; stroke-opacity: 0.7; stroke-width: 1; }
+      .pillT { font-size: 11.5px; font-weight: 600; fill: #E2E8F0; }
+      .flow { stroke: #A78BFA; stroke-width: 2.2; fill: none; marker-end: url(#arr); }
+      .flowC { stroke: #67E8F9; stroke-width: 2.0; fill: none; stroke-dasharray: 6 5; marker-end: url(#arrD); }
+      .edgeLabel { font-size: 12px; fill: #A5B4CE; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="700" fill="url(#bg)"/>
+  <rect width="1280" height="700" fill="url(#glowA)"/>
+  <rect width="1280" height="700" fill="url(#glowB)"/>
+  <rect width="1280" height="700" fill="url(#dots)"/>
+
+  <!-- header -->
+  <rect x="48" y="36" width="12" height="12" rx="3" fill="#A78BFA"/>
+  <text x="72" y="47" class="sans kicker">ARCHITECTURE</text>
+  <text x="46" y="86" class="sans h1">Singularity — SQL Server stored procedures to Pydantic v2</text>
+  <text x="46" y="112" class="sans sub">Package <tspan class="mono" fill="#DDD6FE">singularitysql</tspan> · CLI <tspan class="mono" fill="#DDD6FE">singularity generate | docs</tspan> · Python API <tspan class="mono" fill="#DDD6FE">SQLServerIntrospector</tspan>, <tspan class="mono" fill="#DDD6FE">generate_model</tspan></text>
+
+  <!-- column headers -->
+  <text x="48" y="160" class="sans kicker2">01 · INPUTS</text>
+  <text x="278" y="160" class="sans kicker">02 · INTROSPECTION</text>
+  <text x="533" y="160" class="sans kicker">03 · METADATA</text>
+  <text x="788" y="160" class="sans kicker">04 · GENERATION</text>
+  <text x="1043" y="160" class="sans kicker2">05 · OUTPUTS</text>
+
+  <!-- A: inputs -->
+  <rect class="boxA" x="48" y="176" width="190" height="86" rx="14"/>
+  <text x="66" y="205" class="mono code">config.toml</text>
+  <text x="66" y="227" class="sans muted">[connection] server, database</text>
+  <text x="66" y="244" class="sans muted">[sp_selection] procedures | pattern</text>
+
+  <rect class="boxA" x="48" y="278" width="190" height="92" rx="14"/>
+  <text x="66" y="307" class="mono code">Python API</text>
+  <text x="66" y="328" class="mono codeS">SQLServerIntrospector()</text>
+  <text x="66" y="347" class="mono codeS">generate_model(meta, ...)</text>
+
+  <!-- B: introspector -->
+  <rect class="box" x="278" y="176" width="215" height="230" rx="16"/>
+  <rect x="278" y="176" width="5" height="230" rx="2.5" fill="#A78BFA"/>
+  <text x="298" y="206" class="sans title">SQLServerIntrospector</text>
+  <text x="298" y="226" class="sans muted">pyodbc connection · catalog facade</text>
+  <text x="298" y="252" class="mono code">connect()</text>
+  <text x="298" y="272" class="mono code">detect_version()</text>
+  <text x="298" y="292" class="mono code">introspect(sp_name)</text>
+  <text x="298" y="318" class="sans muted">strategy from @@VERSION</text>
+  <rect class="pillA" x="298" y="328" width="175" height="22" rx="11"/>
+  <text x="386" y="343" class="sans pillT" text-anchor="middle">Modern · SQL Server 2016+</text>
+  <rect class="pillA" x="298" y="354" width="175" height="22" rx="11"/>
+  <text x="386" y="369" class="sans pillT" text-anchor="middle">Legacy · 2008–2014 fallback</text>
+  <rect class="pillA" x="298" y="380" width="175" height="22" rx="11"/>
+  <text x="386" y="395" class="sans pillT" text-anchor="middle">Azure · SQL Database</text>
+
+  <!-- C: metadata -->
+  <rect class="boxC" x="533" y="176" width="215" height="230" rx="16"/>
+  <rect x="533" y="176" width="5" height="230" rx="2.5" fill="#67E8F9"/>
+  <text x="553" y="206" class="sans title">SPMetadata</text>
+  <text x="553" y="230" class="mono codeC">parameters: list[Parameter]</text>
+  <text x="553" y="250" class="sans muted">name, sql_type, direction</text>
+  <text x="553" y="278" class="mono codeC">result_sets: list[ColumnInfo]</text>
+  <text x="553" y="298" class="sans muted">name, sql_type, nullable,</text>
+  <text x="553" y="315" class="sans muted">description (extended properties)</text>
+  <rect class="pillC" x="553" y="338" width="175" height="24" rx="12"/>
+  <text x="640" y="354" class="sans pillT" text-anchor="middle">OUT / INOUT params kept</text>
+  <text x="553" y="386" class="sans muted">one model per result set</text>
+
+  <!-- D: generator -->
+  <rect class="box" x="788" y="176" width="215" height="230" rx="16"/>
+  <rect x="788" y="176" width="5" height="230" rx="2.5" fill="#A78BFA"/>
+  <text x="808" y="206" class="sans title">ModelGenerator</text>
+  <text x="808" y="230" class="mono code">generate_model(meta, mode)</text>
+  <text x="808" y="248" class="mono code">generate_all_models(meta)</text>
+  <text x="808" y="274" class="sans muted">SQL → Python type map</text>
+  <text x="808" y="294" class="sans small">INT→int · VARCHAR→str · BIT→bool</text>
+  <text x="808" y="312" class="sans small">DATETIME→datetime · DECIMAL→float</text>
+  <text x="808" y="330" class="sans small">UNIQUEIDENTIFIER→str · unknown→str</text>
+  <text x="808" y="352" class="sans muted">sanitize_field_name(...)</text>
+  <rect class="pillA" x="808" y="364" width="175" height="24" rx="12"/>
+  <text x="895" y="380" class="sans pillT" text-anchor="middle">naming: snake / camel / Pascal</text>
+
+  <!-- E: outputs -->
+  <rect class="boxC" x="1043" y="176" width="190" height="112" rx="14"/>
+  <text x="1061" y="204" class="sans title">Source .py</text>
+  <text x="1061" y="226" class="mono codeCS">class UspGetOrders</text>
+  <text x="1061" y="243" class="mono codeCS">    (BaseModel): ...</text>
+  <text x="1061" y="264" class="sans muted">commit, review, import</text>
+  <text x="1061" y="283" class="mono codeCS">UspGetOrders.from_db(...)</text>
+
+  <rect class="boxC" x="1043" y="300" width="190" height="106" rx="14"/>
+  <text x="1061" y="328" class="sans title">Dynamic model</text>
+  <text x="1061" y="350" class="mono codeC">create_model(...)</text>
+  <text x="1061" y="370" class="sans muted">ready at runtime, patched</text>
+  <text x="1061" y="388" class="mono codeC">with .from_db(...)</text>
+
+  <!-- connectors: main flow -->
+  <path class="flow" d="M238 219 C 252 219, 260 246, 274 250"/>
+  <path class="flow" d="M238 324 C 252 324, 260 290, 274 282"/>
+  <path class="flow" d="M493 290 L 527 290"/>
+  <path class="flow" d="M748 290 L 782 290"/>
+  <path class="flow" d="M1003 268 C 1020 268, 1024 236, 1039 234"/>
+  <path class="flow" d="M1003 314 C 1020 314, 1024 350, 1039 352"/>
+
+  <!-- SQL Server catalog -->
+  <rect class="box" x="48" y="486" width="700" height="162" rx="16"/>
+  <rect x="48" y="486" width="5" height="162" rx="2.5" fill="#64748B"/>
+  <text x="70" y="518" class="sans title">SQL Server system catalog</text>
+  <text x="70" y="539" class="sans muted">read-only queries executed through pyodbc under the configured login</text>
+  <rect class="pillC" x="70" y="556" width="150" height="26" rx="13"/>
+  <text x="145" y="573" class="mono pillT" text-anchor="middle">sys.parameters</text>
+  <rect class="pillC" x="230" y="556" width="256" height="26" rx="13"/>
+  <text x="358" y="573" class="mono pillT" text-anchor="middle">sp_describe_first_result_set</text>
+  <rect class="pillC" x="496" y="556" width="228" height="26" rx="13"/>
+  <text x="610" y="573" class="mono pillT" text-anchor="middle">sys.columns (legacy fallback)</text>
+  <rect class="pillC" x="70" y="592" width="320" height="26" rx="13"/>
+  <text x="230" y="609" class="mono pillT" text-anchor="middle">sys.dm_exec_describe_first_result_set (Azure)</text>
+  <rect class="pillC" x="400" y="592" width="260" height="26" rx="13"/>
+  <text x="530" y="609" class="mono pillT" text-anchor="middle">sys.extended_properties (descriptions)</text>
+
+  <!-- docs output -->
+  <rect class="box" x="788" y="486" width="445" height="162" rx="16"/>
+  <rect x="788" y="486" width="5" height="162" rx="2.5" fill="#67E8F9"/>
+  <text x="810" y="518" class="sans title">singularity docs --config config.toml</text>
+  <text x="810" y="540" class="sans muted">renders one Markdown file per stored procedure</text>
+  <text x="810" y="566" class="mono codeC">docs/usp_GetOrders.md</text>
+  <text x="810" y="590" class="sans muted">parameter table · result-set columns</text>
+  <text x="810" y="608" class="sans muted">descriptions · generated Pydantic model source</text>
+
+  <!-- connectors: catalog & docs -->
+  <path class="flow" d="M386 486 L 386 412"/>
+  <text x="398" y="452" class="sans edgeLabel">pyodbc · read-only catalog queries</text>
+  <path d="M730 406 L 730 452 Q 730 464 742 464 L 990 464 Q 1002 464 1002 476 L 1002 486" fill="none" stroke="#67E8F9" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrD)"/>
+  <text x="750" y="446" class="sans edgeLabel">same SPMetadata → Markdown</text>
+
+  <!-- footer -->
+  <text x="48" y="678" class="mono" font-size="12" fill="#7C8BA1">Mermaid-free static SVG · source of truth: docs/architecture.svg · tests: tests/ (pytest, 130 passing)</text>
+  <text x="1233" y="678" class="mono" font-size="12" fill="#7C8BA1" text-anchor="end">Singularity · MIT</text>
+</svg>

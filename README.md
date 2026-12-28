@@ -1,69 +1,84 @@
-<p align="center">
-  <img src="assets/logo.png" alt="Singularity" width="400">
-</p>
+<div align="center">
 
-> SQL Server → Pydantic v2. Automatically.
+<img src="assets/logo.png" alt="Singularity logo" width="360">
+
+# Singularity
+
+**Turn SQL Server stored procedures into typed Pydantic v2 models — no hand-written schemas.**
 
 [![CI](https://github.com/Samuel-Urrego/Singularity/actions/workflows/ci.yml/badge.svg)](https://github.com/Samuel-Urrego/Singularity/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/pypi/pyversions/singularitysql.svg)](https://pypi.org/project/singularitysql/)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![PyPI](https://img.shields.io/pypi/v/singularitysql?label=PyPI)](https://pypi.org/project/singularitysql/)
+![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
+![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-E92063)
+![License: MIT](https://img.shields.io/badge/License-MIT-22C55E)
 
-SingularitySQL bridges the gap between SQL Server and Python. Connect to your database, point at a stored procedure, and get a **Pydantic v2 model** — as a runtime class or a `.py` file you can commit.
+[Overview video](docs/media/singularity-overview.mp4) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Python API](#python-api) · [Configuration](#configuration)
 
-```bash
-singularity generate --config config.toml
-```
+</div>
 
-```python
-from singularity import SQLServerIntrospector, generate_model
+[![Singularity overview video](docs/media/singularity-overview.png)](docs/media/singularity-overview.mp4)
 
-introspector = SQLServerIntrospector("DRIVER={ODBC Driver 17};SERVER=...;DATABASE=...")
-meta = introspector.introspect("usp_GetOrders")
-model = generate_model(meta, mode="dynamic")
-# <class 'pydantic.main.UspGetOrders'>
-```
+> Click the poster to play the 17-second overview (`docs/media/singularity-overview.mp4`).
 
-## Why SingularitySQL?
+## What it is
 
-**The problem**: You have dozens of complex stored procedures in SQL Server. Calling them from Python means manually writing Pydantic models for every parameter and result set. One typo, and you get a runtime error.
+**Singularity** (published as `singularitysql`) bridges SQL Server and Python. Point it at a database, choose one or more stored procedures, and it reads the SQL Server system catalog to produce **Pydantic v2 models** for their parameters and result sets — either as `.py` source files you can commit and review, or as runtime classes created on the fly. It can also render Markdown documentation for each procedure.
 
-**The solution**: SingularitySQL reads SQL Server's system catalog (`sys.parameters`, `sp_describe_first_result_set`) and generates the models for you. Zero manual mapping.
+### The problem it solves
+
+When a Python service calls SQL Server stored procedures, every procedure usually needs a hand-written model for its parameters and result columns. Those models drift as soon as a column is renamed, and nobody notices until production. Singularity derives the models directly from the database catalog, so the schema you call is the schema the database actually exposes.
 
 | Approach | Lines of code | Maintainable | Type-safe |
 |---|---|---|---|
-| Manual Pydantic models | 100s–1000s | ❌ | ⚠️ (manual) |
-| Raw dicts / tuples | Fewer | ❌ | ❌ |
-| **SingularitySQL** | **Zero** | ✅ | ✅ |
+| Hand-written Pydantic models | 100s–1000s | ❌ drifts with schema changes | ⚠️ by hand |
+| Raw dicts / tuples | fewer | ❌ | ❌ |
+| **SingularitySQL** | **0 per procedure** | ✅ catalog is the source of truth | ✅ Pydantic v2 |
 
 ## Features
 
-- 🔌 **Auto-connect** — pyodbc connection with `@@VERSION` detection
-- 🧠 **Version-aware** — Modern (2016+), Legacy (2008–2014), and Azure SQL strategies
-- 📦 **Two output modes**:
-  - `"dynamic"` — `create_model()` at runtime, usable immediately
-  - `"source"` — `.py` files you can commit and review
-- 🏷️ **Full type mapping** — `INT`→`int`, `VARCHAR`→`str`, `DATETIME`→`datetime`, `BIT`→`bool`, etc.
-- 🎨 **Configurable naming** — snake_case, camelCase, PascalCase for field names
-- 🗂️ **File naming templates** — `{schema}_{sp_name}.py`, `{database}_{sp_name}.py`, etc.
-- 🛡️ **Nullable awareness** — `Optional[T]` for nullable columns
-- ⚡ **UV-first** — fast dependency management
+- 🔌 **Auto-connect** — builds a pyodbc connection string from TOML config and detects the server generation with `SELECT @@VERSION`.
+- 🧠 **Version-aware strategies** — Modern (SQL Server 2016+), Legacy (2008–2014, with a `sys.columns` fallback) and Azure SQL strategies behind one facade.
+- 📦 **Two output modes** — `source` returns valid Python source (typed `BaseModel`, `from_db()` classmethod); `dynamic` returns a real model class via `create_model()`.
+- 🧩 **Multi result set support** — `generate_all_models()` emits one model per result set; OUTPUT/INOUT parameters become optional fields.
+- 🏷️ **Full type mapping** — `INT`→`int`, `VARCHAR`→`str`, `DATETIME`→`datetime`, `BIT`→`bool`, `DECIMAL`→`float`, unknown types fall back to `str` with a warning.
+- 🎨 **Configurable naming** — `snake_case`, `camelCase` or `PascalCase` field names, with sanitization for titles, spaces and Python keywords.
+- 🗂️ **File naming templates** — `{schema}`, `{database}` and `{sp_name}` placeholders.
+- 📝 **Markdown docs** — `singularity docs --config config.toml` writes one Markdown file per procedure: parameter table, result-set columns, descriptions from `sys.extended_properties`, and the generated model source.
+- 🛡️ **Nullable awareness** — nullable columns and output parameters become `Optional[T]`.
+- ⚡ **uv-first** — locked dependencies in `uv.lock`.
+
+## Architecture
+
+![Singularity architecture](docs/architecture.svg)
+
+The pipeline is a facade over three small layers:
+
+| Layer | Module | Responsibility |
+|---|---|---|
+| Introspection | `singularity/introspector.py`, `singularity/version/` | Connect with pyodbc, detect the server version, pick the Modern/Legacy/Azure strategy, fill `SPMetadata`. |
+| Generation | `singularity/model_generator.py` | Map SQL types, sanitize field names, emit source or dynamic Pydantic v2 models. |
+| Execution | `singularity/executor.py` | `from_db()` support: call the stored procedure with typed parameters and return model instances. |
+| CLI | `singularity/cli/` | Typer app with `generate` and `docs` commands, TOML config validation via Pydantic. |
 
 ## Installation
 
 ```bash
+# with uv (recommended)
 uv add singularitysql
-# or
+
+# or pip
 pip install singularitysql
 ```
 
-> **Windows users**: scripts go into `.venv/Scripts/`, not the global PATH.
-> Activate the virtual environment first, or use `uv run singularity ...` to avoid `command not found` errors.
+**Prerequisite:** an [ODBC Driver for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server) (17 or 18) and a SQL Server login that can read the catalog of the target database (`VIEW DEFINITION` is enough to see procedure definitions; `db_datareader` is not required for introspection).
 
-**Prerequisite**: [ODBC Driver for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server) (17 or 18).
+> **Windows users:** the `singularity` script is installed into `.venv/Scripts/`. Activate the virtual environment first or run `uv run singularity ...`.
 
-## Quick Start
+## Quickstart
 
 ### 1. Create a config file
+
+Start from [`config.example.toml`](config.example.toml):
 
 ```toml
 # config.toml
@@ -71,10 +86,11 @@ pip install singularitysql
 server = "localhost"
 database = "AdventureWorks"
 driver = "ODBC Driver 18 for SQL Server"
-trusted_connection = true
+trusted_connection = true          # Windows auth; set false + username/password for SQL auth
 
 [sp_selection]
-pattern = "usp_%"
+procedures = ["dbo.usp_GetOrders", "dbo.usp_GetCustomers"]
+# pattern = "usp_%"                # or a wildcard against INFORMATION_SCHEMA.ROUTINES
 
 [output]
 directory = "generated_models"
@@ -89,44 +105,66 @@ naming_convention = "snake_case"
 singularity generate --config config.toml
 ```
 
-```
-Connected. Detected version: modern
-  Introspecting usp_GetOrders... → generated_models/dbo_usp_GetOrders.py
-  Introspecting usp_GetCustomers... → generated_models/dbo_usp_GetCustomers.py
+The command connects, prints the detected server version, introspects each procedure and writes one `.py` file per procedure. It finishes with a Rich summary table and exits non-zero if any procedure failed:
 
-Done. 2 succeeded, 0 failed.
+```text
+Connected. Detected version: modern
+┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┓
+┃ SP Name           ┃ Params ┃ Columns ┃ Status ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━━━┩
+│ dbo.usp_GetOrders │      1 │       4 │ OK     │
+└───────────────────┴────────┴─────────┴────────┘
+Done. 1 succeeded, 0 failed.
 ```
+
+> **Note:** the CLI is designed for `mode = "source"`. With `mode = "dynamic"` it still connects and introspects but only reports the summary; use the Python API (below) to obtain the runtime class.
 
 ### 3. Use the generated models
+
+Generated files contain typed fields and a `from_db()` classmethod that executes the procedure and returns model instances:
 
 ```python
 from generated_models.dbo_usp_GetOrders import UspGetOrders
 
-order = UspGetOrders(id=1, customer_name="Acme Corp", total=99.99)
+# construct manually from any mapping, or:
+orders = UspGetOrders.from_db(conn_str, CustomerId=42)
 ```
+
+### 4. Generate Markdown documentation
+
+```bash
+singularity docs --config config.toml --output docs/stored-procedures
+```
+
+Writes one `<sp_name>.md` per procedure with parameter and column tables, extended-property descriptions and the generated Pydantic model source. Output defaults to `[output].docs_directory` when set, otherwise `docs/`.
 
 ## Python API
 
 ```python
-from singularity import SQLServerIntrospector, generate_model
+from singularity import SQLServerIntrospector, generate_model, generate_all_models
 
-# Connect and introspect
-introspector = SQLServerIntrospector(conn_str)
+introspector = SQLServerIntrospector(conn_str)   # "DRIVER={...};SERVER=...;DATABASE=..."
 introspector.connect()
-version = introspector.detect_version()  # ServerVersion.MODERN
-metadata = introspector.introspect("usp_GetOrders")
+version = introspector.detect_version()          # ServerVersion.MODERN
+metadata = introspector.introspect("usp_GetOrders")   # SPMetadata
 
-# Runtime model
+# 1. Runtime model (create_model)
 DynamicModel = generate_model(metadata, mode="dynamic")
-instance = DynamicModel(id=1, customer_name="Acme")
+row = DynamicModel(id=1, customer_name="Acme", total=99.99)
+rows = DynamicModel.from_db(conn_str, CustomerId=42)
 
-# Source code string
-source_code = generate_model(metadata, mode="source")
-with open("models/usp_GetOrders.py", "w") as f:
-    f.write(source_code)
+# 2. Source code string you can write to a file
+source = generate_model(metadata, mode="source")
+
+# 3. Procedures with several result sets
+models_or_sources = generate_all_models(metadata, mode="source")
 ```
 
-## Configuration Reference
+Public exports: `SQLServerIntrospector`, `generate_model`, `SPMetadata`, `ColumnInfo`, `Parameter`, `ServerVersion`, `SingularityError`, `SpNotFoundError`.
+
+## Configuration
+
+Full commented example in [`config.example.toml`](config.example.toml). Configuration is validated with Pydantic when loaded by the CLI.
 
 ### `[connection]`
 
@@ -135,39 +173,44 @@ with open("models/usp_GetOrders.py", "w") as f:
 | `server` | ✅ | — | Server hostname or IP |
 | `database` | ✅ | — | Database name |
 | `driver` | ❌ | `ODBC Driver 18 for SQL Server` | ODBC driver name |
-| `trusted_connection` | ❌ | `true` | Use Windows auth |
-| `username` | ❌ | — | SQL auth username |
-| `password` | ❌ | — | SQL auth password |
+| `trusted_connection` | ❌ | `true` | Windows authentication; ignores username/password |
+| `username` | ❌ | — | SQL login username (when `trusted_connection = false`) |
+| `password` | ❌ | — | SQL login password (when `trusted_connection = false`) |
+
+> Keep real credentials out of version control; prefer Windows/integrated auth or environment-specific config files that are not committed.
 
 ### `[sp_selection]`
 
 | Field | Required | Description |
 |---|---|---|
-| `procedures` | ❌ | Explicit list of SP names |
-| `pattern` | ❌ | Wildcard pattern (e.g. `usp_%`) |
+| `procedures` | ❌ | Explicit list of procedure names (schema-qualified or not) |
+| `pattern` | ❌ | SQL `LIKE` wildcard resolved against `INFORMATION_SCHEMA.ROUTINES` (e.g. `usp_%`) |
 
-At least one of `procedures` or `pattern` must be specified.
+Provide at least one of the two. Both can be combined; names are introspected in order.
 
 ### `[output]`
 
 | Field | Required | Default | Description |
 |---|---|---|---|
-| `directory` | ❌ | `.` | Output directory |
+| `directory` | ❌ | `.` | Output directory for generated files |
 | `mode` | ❌ | `source` | `source` or `dynamic` |
-| `file_naming` | ❌ | `{sp_name}.py` | Template with `{schema}`, `{database}`, `{sp_name}` |
-| `naming_convention` | ❌ | `snake_case` | `snake_case`, `camelCase`, or `PascalCase` |
+| `file_naming` | ❌ | `{sp_name}.py` | Template using `{schema}`, `{database}`, `{sp_name}` |
+| `naming_convention` | ❌ | `snake_case` | `snake_case`, `camelCase` or `PascalCase` |
+| `docs_directory` | ❌ | `docs` | Default output directory for `singularity docs` |
 
-## Supported SQL Server Versions
+## Supported SQL Server versions
 
 | Version | Strategy | Parameter introspection | Result set metadata |
 |---|---|---|---|
-| 2016+ | Modern | `sys.parameters` | `sp_describe_first_result_set` |
-| 2008–2014 | Legacy | `sys.parameters` | `sp_describe_first_result_set` + `sys.columns` fallback |
-| Azure SQL | Azure | `sys.parameters` | `sys.dm_exec_describe_first_result_set` |
+| SQL Server 2016+ | `ModernIntrospector` | `sys.parameters` | `sp_describe_first_result_set` |
+| SQL Server 2008–2014 | `LegacyIntrospector` | `sys.parameters` | `sp_describe_first_result_set`, with `sys.columns` + `sys.objects` fallback |
+| Azure SQL Database | `AzureIntrospector` | `sys.parameters` | `sys.dm_exec_describe_first_result_set` |
 
-## Type Mapping
+The server generation is parsed from `SELECT @@VERSION`: output containing `Azure SQL` selects Azure, years 2016 or later select Modern, everything else selects Legacy.
 
-| SQL Server | Python | Pydantic |
+## Type mapping
+
+| SQL Server type | Python | Pydantic field |
 |---|---|---|
 | `INT`, `BIGINT`, `SMALLINT`, `TINYINT` | `int` | `int` |
 | `VARCHAR`, `NVARCHAR`, `CHAR`, `NCHAR`, `TEXT` | `str` | `str` |
@@ -175,27 +218,55 @@ At least one of `procedures` or `pattern` must be specified.
 | `BIT` | `bool` | `bool` |
 | `DECIMAL`, `NUMERIC`, `FLOAT`, `REAL`, `MONEY` | `float` | `float` |
 | `UNIQUEIDENTIFIER` | `str` | `str` |
-| Unknown types | `str` + warning | `str` |
+| Unknown types (e.g. `HIERARCHYID`) | `str` + warning | `str` |
 
-## Development
+See `singularity/model_generator.py` (`TYPE_MAP`) for the exact list.
+
+## Project structure
+
+```text
+Singularity/
+├── singularity/
+│   ├── cli/                 # Typer app: _app.py, generate.py, docs_generate.py, config.py
+│   ├── version/             # Modern, Legacy, Azure introspection strategies + version parser
+│   ├── introspector.py      # SQLServerIntrospector facade
+│   ├── model_generator.py   # SQL → Pydantic v2 (dynamic + source, multi result set)
+│   ├── executor.py          # execute_sp / execute_sp_multi for from_db()
+│   ├── types.py             # SPMetadata, Parameter, ColumnInfo
+│   └── exceptions.py        # SingularityError, SpNotFoundError
+├── tests/                   # 130 pytest tests (mocked pyodbc, no live DB needed)
+├── config.example.toml      # Commented configuration reference
+├── docs/
+│   ├── architecture.svg     # Diagram shown above
+│   └── media/               # Overview video, poster and the recipe that renders them
+└── pyproject.toml           # Package metadata, ruff/mypy/pytest config
+```
+
+## Testing & quality
 
 ```bash
-# Clone and install
 git clone https://github.com/Samuel-Urrego/Singularity
-cd singularity
-uv sync
+cd Singularity
+uv sync --extra dev
 
-# Run tests
-uv run pytest
-
-# Lint and type-check
-uv run ruff check .
-uv run mypy singularity/
-
-# Install pre-commit hooks
-uv run pre-commit install
+uv run pytest                      # 130 passed (last verified locally)
+uv run ruff check .                # lint
+uv run mypy singularity/           # strict type check
+uv run pre-commit install          # optional git hooks
 ```
+
+The suite covers type mapping, field sanitization, config loading, CLI generation, version detection and each version strategy. **All 130 tests use mocked pyodbc connections** — CI does not run against a live SQL Server, so real-database behaviour (ODBC driver quirks, catalog differences across editions) is only exercised when you run the CLI against your own instance. Tests marked `integration` are reserved for live-database checks and are not part of the default run.
+
+CI (`.github/workflows/ci.yml`) runs tests on Ubuntu and Windows across Python 3.10–3.13, plus Ruff and mypy. `publish.yml` builds and publishes to PyPI via trusted publishing when a `v*` tag is pushed.
+
+## Status & limitations
+
+- Version `0.1.1` — early-stage, single-maintainer project. The public API may still change before `1.0`.
+- The introspector collects **up to 10 result sets** per procedure via `sp_describe_first_result_set`; procedures with more result sets are truncated at that limit.
+- Temporary tables (`#temp`) and dynamic SQL inside procedures cannot be described reliably by `sp_describe_first_result_set`. In that case introspection returns empty result sets (Modern/Azure) or falls back to `sys.columns` (Legacy) instead of raising.
+- Column descriptions come from `sys.extended_properties`; unnamed result columns are skipped.
+- `singularity docs` introspects each procedure again (one extra connection round-trip per call).
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+MIT — see [LICENSE](LICENSE).

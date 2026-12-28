@@ -15,3 +15,8 @@
 *.jpg binary
 *.gif binary
 *.ico binary
+
+# Binary media
+*.mp4 binary
+*.png binary
+*.jpg binary

@@ -1,0 +1,65 @@
+{
+  "repo": "Singularity",
+  "accent": "#8B5CF6",
+  "accent2": "#22D3EE",
+  "poster_time": 11.3,
+  "durations": {"title": 2.9, "cards": 4.0, "pipeline": 5.0, "stack": 3.0, "cta": 2.4},
+  "scenes": {
+    "title": {
+      "kicker": "OVERVIEW  ·  SINGULARITY",
+      "lines": [{"text": "Singularity"}],
+      "tagline": "Turn SQL Server stored procedures into typed Pydantic v2 models — no hand-written schemas.",
+      "footer": "package: singularitysql  ·  Python 3.10+  ·  MIT"
+    },
+    "cards": {
+      "kicker": "THE PROBLEM",
+      "heading": "Stored procedures, without hand-written models",
+      "items": [
+        {"title": "Manual models drift", "body": "Every stored procedure means another hand-written Pydantic class. One renamed column breaks it at runtime."},
+        {"title": "Catalog-driven introspection", "body": "Reads sys.parameters and describes up to 10 result sets to build typed metadata for each procedure."},
+        {"title": "Runtime or committed source", "body": "Use a create_model() class at runtime, or write a reviewable .py file with typed fields and from_db()."}
+      ],
+      "footer": "130 unit tests passing  ·  uv run pytest"
+    },
+    "pipeline": {
+      "kicker": "HOW IT WORKS",
+      "heading": "From connection string to typed model",
+      "nodes": [
+        {"title": "SQL Server", "sub": "catalog + procedures"},
+        {"title": "Introspector", "sub": "version-aware strategy"},
+        {"title": "SPMetadata", "sub": "parameters + columns"},
+        {"title": "Generator", "sub": "dynamic or source"},
+        {"title": "Pydantic v2", "sub": "model + from_db()"}
+      ],
+      "captions": [
+        {"text": "Connect with pyodbc and detect the server generation from @@VERSION."},
+        {"text": "Pick a strategy: Modern (2016+), Legacy (2008–2014) or Azure SQL."},
+        {"text": "Read sys.parameters and result-set columns, with nullability and types."},
+        {"text": "Map SQL types to Python, sanitize field names to snake_case, camelCase or PascalCase."},
+        {"text": "Use the model now, or import the generated file and call Model.from_db(conn_str, ...)."}
+      ],
+      "footer": "singularity generate --config config.toml   ·   singularity docs --config config.toml"
+    },
+    "stack": {
+      "kicker": "STACK & QUICKSTART",
+      "heading": "Built for typed SQL Server access",
+      "chips": ["Python 3.10+", "Pydantic v2", "pyodbc", "Typer", "Rich", "TOML config", "uv", "pytest", "ruff", "mypy", "GitHub Actions"],
+      "terminal_title": "terminal — singularity",
+      "lines": [
+        {"text": "pip install singularitysql", "kind": "cmd"},
+        {"text": "singularity generate --config config.toml", "kind": "cmd"},
+        {"text": "Connected. Detected version: modern", "kind": "comment"},
+        {"text": "Done. 2 succeeded, 0 failed.", "kind": "out"}
+      ],
+      "footer": "generate_model(meta, mode=\"source\" | \"dynamic\")  ·  generate_all_models(meta)"
+    },
+    "cta": {
+      "kicker": "OPEN SOURCE  ·  MIT LICENSE",
+      "heading": "Type your stored procedures.",
+      "sub": "github.com/Samuel-Urrego/Singularity",
+      "button": "Read the README",
+      "facts": ["pip install singularitysql", "v0.1.1", "Python 3.10+"]
+    }
+  },
+  "cta_footer": "Singularity overview  ·  rendered from docs/media/src/spec.json"
+}
